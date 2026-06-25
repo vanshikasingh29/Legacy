@@ -1,0 +1,181 @@
+// Prisma Schema for LEGACY Platform
+// This is the source of truth for our database schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Core user entity
+model User {
+  id          String   @id @default(uuid())
+  name        String
+  email       String   @unique
+  authId      String?  @unique
+  values      Json?    // Array of core values
+  avatarUrl   String?
+  birthDate   DateTime?
+  bio         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  memories        Memory[]
+  timelineEvents  TimelineEvent[]
+  relationships   Relationship[]
+  wisdomEntries   WisdomEntry[]
+  futureMessages  FutureMessage[]
+
+  @@map("users")
+}
+
+// Memories - core entity for storing life moments
+model Memory {
+  id          String   @id @default(uuid())
+  userId      String
+  title       String
+  description String?  @db.Text
+  mediaUrl    String?
+  mediaType   String?  // image, video, audio, document
+  emotion     String?  // joy, nostalgia, gratitude, etc.
+  location    String?
+  date        DateTime
+  tags        Json?    // Array of tags
+  metadata    Json?    // Flexible metadata storage
+  isPrivate   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timelineEvents   TimelineEvent[]
+  embedding        MemoryEmbedding?
+
+  @@index([userId])
+  @@index([date])
+  @@map("memories")
+}
+
+// Timeline events for life milestones
+model TimelineEvent {
+  id             String   @id @default(uuid())
+  userId         String
+  type           String   // graduation, marriage, career, birth, etc.
+  title          String
+  description    String?  @db.Text
+  date           DateTime
+  linkedMemoryId String?
+  icon           String?  // Icon identifier for UI
+  color          String?  // Theme color for timeline
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memory  Memory? @relation(fields: [linkedMemoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([date])
+  @@map("timeline_events")
+}
+
+// Relationships for connection mapping
+model Relationship {
+  id          String   @id @default(uuid())
+  userId      String
+  personName  String
+  type        String   // mother, father, mentor, friend, spouse, etc.
+  photoUrl    String?
+  notes       String?   @db.Text
+  startDate   DateTime?
+  endDate     DateTime?
+  isDeceased  Boolean  @default(false)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  memories MemoryRelation[]
+
+  @@index([userId])
+  @@map("relationships")
+}
+
+// Junction table for memory-relationship connections
+model MemoryRelation {
+  id             String   @id @default(uuid())
+  memoryId       String
+  relationshipId String
+  role           String?  // What role did this person play in the memory
+
+  memory        Memory       @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  relationship  Relationship @relation(fields: [relationshipId], references: [id], onDelete: Cascade)
+
+  @@unique([memoryId, relationshipId])
+  @@map("memory_relations")
+}
+
+// Wisdom entries for journaling and life lessons
+model WisdomEntry {
+  id              String   @id @default(uuid())
+  userId          String
+  promptQuestion  String
+  lessonLearned   String?  @db.Text
+  advice          String?  @db.Text
+  reflection      String?  @db.Text
+  tags            Json?
+  isShared        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("wisdom_entries")
+}
+
+// Future messages for time-delayed delivery
+model FutureMessage {
+  id           String   @id @default(uuid())
+  userId       String
+  recipient    String   // Email or user ID
+  recipientName String?
+  subject      String?
+  messageText  String   @db.Text
+  mediaUrl     String?
+  unlockDate   DateTime
+  status       String   @default("locked") // locked, unlocked, sent
+  sentAt       DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([unlockDate])
+  @@map("future_messages")
+}
+
+// Memory embeddings for AI semantic search
+model MemoryEmbedding {
+  id        String   @id @default(uuid())
+  memoryId  String   @unique
+  embedding Json     // Vector embedding stored as JSON array
+  model     String?  // Embedding model used
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  memory Memory @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+
+  @@map("memory_embeddings")
+}
