@@ -10,7 +10,7 @@
 ![Language](https://img.shields.io/badge/Language-TypeScript-blue)
 ![AI](https://img.shields.io/badge/Technology-Artificial%20Intelligence-purple)
 ![Architecture](https://img.shields.io/badge/Architecture-Full%20Stack-green)
-![Status](https://img.shields.io/badge/Project-In%20Development-orange)
+![Status](https://img.shields.io/badge/Project-Fine%20Tuning-orange)
 
 </div>
 
